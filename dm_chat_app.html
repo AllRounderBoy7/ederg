@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DM Chat - Instagram Style</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #fafafa;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .auth-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            width: 350px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-box h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #262626;
+            font-size: 28px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #dbdbdb;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border 0.2s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .switch-auth {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #8e8e8e;
+        }
+
+        .switch-auth a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .error-msg {
+            color: #ed4956;
+            font-size: 12px;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .success-msg {
+            color: #4caf50;
+            font-size: 12px;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .chat-container {
+            display: none;
+            height: 100vh;
+            background: white;
+        }
+
+        .chat-main {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 350px;
+            border-right: 1px solid #dbdbdb;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #dbdbdb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h3 {
+            font-size: 24px;
+            color: #262626;
+        }
+
+        .logout-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .search-bar {
+            padding: 12px 16px;
+            border-bottom: 1px solid #dbdbdb;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid #dbdbdb;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fafafa;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid #efefef;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-item:hover {
+            background: #fafafa;
+        }
+
+        .chat-item.active {
+            background: #efefef;
+        }
+
+        .chat-item-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .chat-item-info {
+            flex: 1;
+        }
+
+        .chat-item-name {
+            font-weight: 600;
+            color: #262626;
+            font-size: 14px;
+        }
+
+        .chat-item-last {
+            color: #8e8e8e;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #8e8e8e;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid #dbdbdb;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-header-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .chat-header-name {
+            font-weight: 600;
+            color: #262626;
+        }
+
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 12px;
+            animation: messageSlide 0.2s ease;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.sent {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 60%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .message.received .message-bubble {
+            background: #efefef;
+            color: #262626;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.sent .message-bubble {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #8e8e8e;
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .message.sent .message-time {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .chat-input {
+            padding: 20px;
+            border-top: 1px solid #dbdbdb;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #dbdbdb;
+            border-radius: 22px;
+            font-size: 14px;
+        }
+
+        .chat-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            padding: 10px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 22px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .send-btn:hover {
+            opacity: 0.9;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #8e8e8e;
+        }
+
+        .welcome-screen h2 {
+            font-size: 28px;
+            margin-bottom: 12px;
+            color: #262626;
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #dbdbdb;
+            border-top: none;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 10;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .search-result-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .search-result-item:hover {
+            background: #fafafa;
+        }
+
+        .search-result-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .search-result-name {
+            font-weight: 600;
+            color: #262626;
+            font-size: 14px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #8e8e8e;
+        }
+
+        .firebase-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 8px 16px;
+            background: #4caf50;
+            color: white;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .firebase-status.error {
+            background: #ed4956;
+        }
+    </style>
+</head>
+<body>
+    <div id="firebaseStatus" class="firebase-status hidden">Connecting...</div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="auth-container">
+        <div class="auth-box">
+            <h2>🔥 DM Chat</h2>
+            <div class="input-group">
+                <input type="text" id="loginUsername" placeholder="Username" autocomplete="username">
+            </div>
+            <div class="input-group">
+                <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+            </div>
+            <button class="btn" id="loginBtn">Login</button>
+            <div id="loginError" class="error-msg"></div>
+            <div class="switch-auth">
+                Don't have an account? <a id="showSignup">Sign Up</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signup Screen -->
+    <div id="signupScreen" class="auth-container hidden">
+        <div class="auth-box">
+            <h2>Create Account</h2>
+            <div class="input-group">
+                <input type="text" id="signupUsername" placeholder="Choose Username (3+ chars)" autocomplete="username">
+            </div>
+            <div class="input-group">
+                <input type="password" id="signupPassword" placeholder="Choose Password (6+ chars)" autocomplete="new-password">
+            </div>
+            <div class="input-group">
+                <input type="password" id="signupConfirm" placeholder="Confirm Password" autocomplete="new-password">
+            </div>
+            <button class="btn" id="signupBtn">Sign Up</button>
+            <div id="signupError" class="error-msg"></div>
+            <div id="signupSuccess" class="success-msg"></div>
+            <div class="switch-auth">
+                Already have an account? <a id="showLogin">Login</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Interface -->
+    <div id="chatScreen" class="chat-container">
+        <div class="chat-main">
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h3 id="currentUsername"></h3>
+                    <button class="logout-btn" id="logoutBtn">Logout</button>
+                </div>
+                <div class="search-bar" style="position: relative;">
+                    <input type="text" id="searchUsers" placeholder="Search users...">
+                    <div id="searchResults" class="search-results hidden"></div>
+                </div>
+                <div id="chatList" class="chat-list">
+                    <div class="loading">Loading conversations...</div>
+                </div>
+            </div>
+
+            <div class="chat-area">
+                <div id="welcomeScreen" class="welcome-screen">
+                    <h2>Welcome to DM Chat</h2>
+                    <p>Select a conversation or search for users to start messaging</p>
+                </div>
+                <div id="activeChat" class="hidden" style="display: flex; flex-direction: column; height: 100%;">
+                    <div class="chat-header">
+                        <div class="chat-header-avatar" id="chatAvatar"></div>
+                        <div class="chat-header-name" id="chatUsername"></div>
+                    </div>
+                    <div class="messages-area" id="messagesArea"></div>
+                    <div class="chat-input">
+                        <input type="text" id="messageInput" placeholder="Type a message...">
+                        <button class="send-btn" id="sendBtn">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-app-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-firestore-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-auth-compat.min.js"></script>
+
+    <script>
+            const firebaseConfig = {
+            apiKey: "AIzaSyD-Pl3OEa9KAqtYNqoE-37JgAyOUPpaFAk",
+            authDomain: "saleena-6c6ec.firebaseapp.com",
+            projectId: "saleena-6c6ec",
+            storageBucket: "saleena-6c6ec.firebasestorage.app",
+            messagingSenderId: "1037869557877",
+            appId: "1:1037869557877:web:399dc3f8fd74cba5ed703c",
+            measurementId: "G-HSKNDJX2LD"
+            };
+
+        // Initialize Firebase
+        let db, auth;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+            auth = firebase.auth();
+            showStatus('Connected to Firebase', false);
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+            showStatus('Firebase Config Error - Check Console', true);
+        }
+
+        let currentUser = null;
+        let activeChat = null;
+        let messagesListener = null;
+
+        // Helper Functions
+        function showScreen(screenId) {
+            document.querySelectorAll('.auth-container, .chat-container').forEach(el => {
+                el.style.display = 'none';
+            });
+            document.getElementById(screenId).style.display = screenId === 'chatScreen' ? 'block' : 'flex';
+        }
+
+        function showError(elementId, message) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            setTimeout(() => el.textContent = '', 4000);
+        }
+
+        function showSuccess(elementId, message) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            setTimeout(() => el.textContent = '', 3000);
+        }
+
+        function showStatus(message, isError) {
+            const status = document.getElementById('firebaseStatus');
+            status.textContent = message;
+            status.className = isError ? 'firebase-status error' : 'firebase-status';
+            status.classList.remove('hidden');
+            setTimeout(() => status.classList.add('hidden'), 3000);
+        }
+
+        function getInitials(username) {
+            return username.substring(0, 2).toUpperCase();
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return '';
+            const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Authentication
+        document.getElementById('signupBtn').addEventListener('click', async () => {
+            const username = document.getElementById('signupUsername').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const confirm = document.getElementById('signupConfirm').value;
+
+            if (!username || !password) {
+                showError('signupError', 'All fields are required');
+                return;
+            }
+
+            if (username.length < 3) {
+                showError('signupError', 'Username must be at least 3 characters');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('signupError', 'Password must be at least 6 characters');
+                return;
+            }
+
+            if (password !== confirm) {
+                showError('signupError', 'Passwords do not match');
+                return;
+            }
+
+            try {
+                // Check if username already exists
+                const usernameDoc = await db.collection('usernames').doc(username.toLowerCase()).get();
+                if (usernameDoc.exists) {
+                    showError('signupError', 'Username already taken');
+                    return;
+                }
+
+                // Create user with email format (username@dmchat.app)
+                const email = `${username.toLowerCase()}@dmchat.app`;
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+
+                // Store username mapping
+                await db.collection('usernames').doc(username.toLowerCase()).set({
+                    uid: userCredential.user.uid,
+                    username: username,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Store user profile
+                await db.collection('users').doc(userCredential.user.uid).set({
+                    username: username,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                showSuccess('signupSuccess', 'Account created! Please login');
+                setTimeout(() => {
+                    document.getElementById('showLogin').click();
+                }, 1500);
+            } catch (error) {
+                console.error('Signup error:', error);
+                showError('signupError', error.message || 'Signup failed');
+            }
+        });
+
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                showError('loginError', 'All fields are required');
+                return;
+            }
+
+            try {
+                const email = `${username.toLowerCase()}@dmchat.app`;
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (error) {
+                console.error('Login error:', error);
+                showError('loginError', 'Invalid username or password');
+            }
+        });
+
+        // Auth State Observer
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                if (userDoc.exists) {
+                    currentUser = userDoc.data().username;
+                    document.getElementById('currentUsername').textContent = currentUser;
+                    showScreen('chatScreen');
+                    loadConversations();
+                }
+            }
+        });
+
+        document.getElementById('showSignup').addEventListener('click', () => {
+            showScreen('signupScreen');
+        });
+
+        document.getElementById('showLogin').addEventListener('click', () => {
+            showScreen('loginScreen');
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            if (messagesListener) messagesListener();
+            await auth.signOut();
+            currentUser = null;
+            activeChat = null;
+            showScreen('loginScreen');
+        });
+
+        // User Search
+        let searchTimeout;
+        document.getElementById('searchUsers').addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            const query = e.target.value.trim().toLowerCase();
+
+            if (!query) {
+                document.getElementById('searchResults').classList.add('hidden');
+                return;
+            }
+
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const snapshot = await db.collection('usernames')
+                        .where('username', '>=', query)
+                        .where('username', '<=', query + '\uf8ff')
+                        .limit(5)
+                        .get();
+
+                    const results = snapshot.docs
+                        .map(doc => doc.data())
+                        .filter(u => u.username.toLowerCase() !== currentUser.toLowerCase());
+
+                    displaySearchResults(results);
+                } catch (error) {
+                    console.error('Search error:', error);
+                }
+            }, 300);
+        });
+
+        function displaySearchResults(results) {
+            const container = document.getElementById('searchResults');
+            
+            if (results.length === 0) {
+                container.innerHTML = '<div style="padding: 16px; text-align: center; color: #8e8e8e;">No users found</div>';
+                container.classList.remove('hidden');
+                return;
+            }
+
+            container.innerHTML = results.map(user => `
+                <div class="search-result-item" data-username="${user.username}">
+                    <div class="search-result-avatar">${getInitials(user.username)}</div>
+                    <div class="search-result-name">${user.username}</div>
+                </div>
+            `).join('');
+
+            container.classList.remove('hidden');
+
+            container.querySelectorAll('.search-result-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const username = item.dataset.username;
+                    startConversation(username);
+                    document.getElementById('searchUsers').value = '';
+                    container.classList.add('hidden');
+                });
+            });
+        }
+
+        // Conversations
+        async function startConversation(username) {
+            activeChat = username;
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('activeChat').classList.remove('hidden');
+            document.getElementById('chatUsername').textContent = username;
+            document.getElementById('chatAvatar').textContent = getInitials(username);
+            
+            await loadMessages(username);
+            updateChatList();
+        }
+
+        async function loadConversations() {
+            const chatListEl = document.getElementById('chatList');
+            
+            try {
+                const snapshot = await db.collection('conversations')
+                    .where('participants', 'array-contains', currentUser.toLowerCase())
+                    .orderBy('lastMessageTime', 'desc')
+                    .get();
+
+                if (snapshot.empty) {
+                    chatListEl.innerHTML = `
+                        <div class="empty-state">
+                            <p>No conversations yet</p>
+                            <p style="margin-top: 8px; font-size: 12px;">Search for users to start chatting</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const convos = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    const otherUser = data.participants.find(p => p !== currentUser.toLowerCase());
+                    return {
+                        id: doc.id,
+                        username: otherUser,
+                        lastMessage: data.lastMessage || 'Start chatting',
+                        timestamp: data.lastMessageTime
+                    };
+                });
+
+                chatListEl.innerHTML = convos.map(convo => `
+                    <div class="chat-item ${activeChat === convo.username ? 'active' : ''}" data-username="${convo.username}">
+                        <div class="chat-item-avatar">${getInitials(convo.username)}</div>
+                        <div class="chat-item-info">
+                            <div class="chat-item-name">${convo.username}</div>
+                            <div class="chat-item-last">${convo.lastMessage}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                chatListEl.querySelectorAll('.chat-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const username = item.dataset.username;
+                        startConversation(username);
+                    });
+                });
+            } catch (error) {
+                console.error('Load conversations error:', error);
+                chatListEl.innerHTML = '<div class="empty-state">Error loading conversations</div>';
+            }
+        }
+
+        function updateChatList() {
+            loadConversations();
+        }
+
+        // Messages
+        async function loadMessages(username) {
+            const convoId = [currentUser.toLowerCase(), username.toLowerCase()].sort().join('_');
+            
+            // Remove previous listener
+            if (messagesListener) messagesListener();
+
+            // Real-time listener
+            messagesListener = db.collection('conversations').doc(convoId)
+                .collection('messages')
+                .orderBy('timestamp', 'asc')
+                .onSnapshot((snapshot) => {
+                    const messagesArea = document.getElementById('messagesArea');
+                    messagesArea.innerHTML = snapshot.docs.map(doc => {
+                        const msg = doc.data();
+                        return `
+                            <div class="message ${msg.sender === currentUser ? 'sent' : 'received'}">
+                                <div>
+                                    <div class="message-bubble">${msg.text}</div>
+                                    <div class="message-time">${formatTime(msg.timestamp)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    messagesArea.scrollTop = messagesArea.scrollHeight;
+                });
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+
+            if (!text || !activeChat) return;
+
+            const convoId = [currentUser.toLowerCase(), activeChat.toLowerCase()].sort().join('_');
+            
+            try {
+                const message = {
+                    sender: currentUser,
+                    text: text,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                // Add message
+                await db.collection('conversations').doc(convoId)
+                    .collection('messages').add(message);
+
+                // Update conversation
+                await db.collection('conversations').doc(convoId).set({
+                    participants: [currentUser.toLowerCase(), activeChat.toLowerCase()],
+                    lastMessage: text.substring(0, 30) + (text.length > 30 ? '...' : ''),
+                    lastMessageTime: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+
+                input.value = '';
+                updateChatList();
+            } catch (error) {
+                console.error('Send message error:', error);
+                showError('loginError', 'Failed to send message');
+            }
+        }
+
+        document.getElementById('sendBtn').addEventListener('click', sendMessage);
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-bar')) {
+                document.getElementById('searchResults').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
